@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-square balance — a point in space</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#11151f; --line:#262c3a; --ink:#cdd6f4; --dim:#7f849c;
+    --accent:#3b5bdb; --good:#40c057; --bad:#fa5252;
+    --cx:#ffa94d; --cy:#69db7c; --cz:#74c0fc;     /* x  y  z axes */
+    --pole:#4dabf7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:18px 24px 6px;max-width:1320px;margin:0 auto}
+  h1{font-size:21px;margin:0 0 4px}
+  header p{margin:0;color:var(--dim);font-size:14px;max-width:900px}
+  main{max-width:1320px;margin:0 auto;padding:10px 24px 40px}
+  .stage{display:grid;grid-template-columns:2fr 1fr;gap:16px;height:460px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  #sceneWrap{position:relative;padding:0;overflow:hidden}
+  #scene{width:100%;height:100%;display:block;cursor:grab}
+  #scene.drag{cursor:grabbing}
+  #hint{position:absolute;bottom:10px;left:12px;color:#5b6479;font-size:11.5px;pointer-events:none}
+  #sceneBtns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+  #sceneBtns button{font-size:11.5px;padding:5px 8px}
+  #sceneBtns select{font-size:11px;padding:4px 6px;background:#1e2330;color:var(--dim);
+    border:1px solid #313646;border-radius:8px;cursor:pointer}
+  #cloudStat{position:absolute;left:12px;bottom:30px;color:#7f88a8;font-size:11px;
+    background:#0e1219cc;border-radius:6px;padding:2px 7px;display:none}
+  #info{display:flex;flex-direction:column;gap:10px;overflow-y:auto;overflow-x:hidden}
+  .big{font-size:28px;font-weight:700;letter-spacing:.5px}
+  .badge{display:inline-block;background:#2b2150;color:#d0bcff;border:1px solid #4c3f82;
+         border-radius:20px;padding:2px 11px;font-size:12px;margin-top:4px}
+  .badge.cube{background:#143222;color:#8ce99a;border-color:#2b6b43}
+  .meterTrack{height:13px;border-radius:8px;
+              background:linear-gradient(90deg,var(--pole),#f2c94c,var(--cx));position:relative;margin-top:6px}
+  .meterPin{position:absolute;top:-4px;width:6px;height:21px;border-radius:3px;background:#fff;
+            box-shadow:0 0 0 2px #0008;transform:translateX(-50%);transition:left .25s}
+  .lab{color:var(--dim);font-size:12.5px}
+  .colhead{text-transform:uppercase;letter-spacing:.5px;font-size:11px}
+  .eq{font-family:ui-monospace,Menlo,Consolas,monospace}
+  .cx{color:var(--cx)} .cy{color:var(--cy)} .cz{color:var(--cz)}
+  .pole{color:var(--pole)} .dimn{color:#7f849c}
+  hr.mh{border:none;border-top:1px solid #2b3142;margin:8px 0}
+  .replist{font-size:13px;margin-top:4px;line-height:1.6}
+  .winnote{color:#8ce99a;font-size:11.5px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+  button{background:#1e2330;color:var(--ink);border:1px solid #313646;border-radius:8px;
+         padding:8px 12px;cursor:pointer;font-size:13.5px}
+  button:hover{border-color:#4658a8}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  input[type=number]{background:#0e1219;color:var(--ink);border:1px solid #313646;border-radius:8px;
+         padding:8px;width:130px;font-size:14px}
+  input[type=range]{flex:1 1 200px;min-width:160px;accent-color:var(--accent)}
+  #numline{margin-top:22px}
+  #nl{width:100%;height:54px;display:block;cursor:pointer}
+  .foot{color:var(--dim);font-size:13px;margin-top:18px;line-height:1.6}
+  .foot a{color:#8aa0ff}
+  .build{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .ed{width:62px!important;text-align:center;font-weight:700}
+  .ed.x{border-color:var(--cx);color:var(--cx)} .ed.y{border-color:var(--cy);color:var(--cy)}
+  .ed.z{border-color:var(--cz);color:var(--cz)}
+  #buildOut{font-size:13.5px}
+  .none{color:var(--bad);font-weight:600}
+  #zoomCtl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:5px}
+  #zoomCtl button{width:36px;height:32px;font-size:19px;font-weight:700;line-height:1;padding:0;
+    display:flex;align-items:center;justify-content:center}
+  #seedLegend{margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:11.5px}
+  #seedLegend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  @media(max-width:900px){ .stage{grid-template-columns:1fr;height:auto} #sceneWrap{height:360px} }
+</style></head>
+<body>
+<header>
+  <h1>Three-square spread records as points</h1>
+  <p>Write a whole number as three squares,
+     <span class="eq">n = <span class="cx">x²</span> + <span class="cy">y²</span> + <span class="cz">z²</span></span>,
+     and read <span class="eq">(<span class="cx">x</span>,<span class="cy">y</span>,<span class="cz">z</span>)</span>
+     as a <b>point in space</b> — not a brick. Every representable number's most balanced triple is a dot in the
+     <span class="eq"><span class="cx">x</span> ≥ <span class="cy">y</span> ≥ <span class="cz">z</span> ≥ 0</span> corner.
+     The <span class="pole">cube direction</span> <span class="eq">(1,1,1)</span> is "perfectly balanced";
+     a number's <b>imbalance</b> is the <b>spread</b>
+     <span class="eq"><span class="cx">x</span> − <span class="cz">z</span></span> between its largest and smallest part.
+     Which <i>way</i> a dot leans — toward an axis (flat) or a corner — is its <b>shape</b>.</p>
+  <p style="margin-top:8px;font-size:13px">A dot's <b>direction</b> is its shape
+     <span class="eq">(<span class="cx">x</span>,<span class="cy">y</span>,<span class="cz">z</span>)/√n</span>;
+     its <b>distance from the origin</b> grows with size (log&nbsp;n). So each "× 4" chain
+     <span class="eq">k, 4k, 16k, …</span> marches <b>outward along one ray</b> — that fixed direction is the
+     proved doubling law, made visible. A dot with <span class="eq">z = 0</span> rides out along the
+     <b>floor</b> (<span class="cx">x</span>–<span class="cy">y</span> plane);
+     <span class="eq">y = z = 0</span> rides the <span class="cx">x</span> axis. No flat-brick paradox —
+     a zero is just a point on a wall.</p>
+</header>
+
+<main>
+  <div class="stage">
+    <div class="card" id="sceneWrap">
+      <canvas id="scene"></canvas>
+      <div id="sceneBtns">
+        <button id="bChains" class="on">doubling rays</button>
+        <button id="bCloud" class="on" title="Plot the most-balanced point of every representable number (a sum of three squares; 7, 15, 28, … have none), computed live in the browser. They line up on straight scaling rays n = (a²+b²+c²)·m² and on curved size-shell arcs — the records sit on six of the rays.">all representable</button>
+        <select id="cloudN" title="how many representable numbers to plot (the cloud covers n ≤ this). Higher = denser, more rays and arcs. Built live via a triple-sieve, so even 1M is well under a second.">
+          <option value="2000">cloud n ≤ 2k</option>
+          <option value="20000" selected>cloud n ≤ 20k</option>
+          <option value="100000">cloud n ≤ 100k</option>
+          <option value="300000">cloud n ≤ 300k</option>
+          <option value="1000000">cloud n ≤ 1M</option>
+        </select>
+        <button id="bRot">auto-rotate</button>
+        <button id="bReset">reset view</button>
+      </div>
+      <div id="cloudStat"></div>
+      <div id="zoomCtl">
+        <button id="zIn" title="zoom in">+</button>
+        <button id="zOut" title="zoom out">−</button>
+      </div>
+      <div id="hint">drag = rotate · scroll / +− = zoom · ← → = prev/next record</div>
+    </div>
+
+    <div class="card" id="info">
+      <div>
+        <div class="lab">the number</div>
+        <div class="big" id="nval">445</div>
+        <div id="badge"></div>
+      </div>
+      <div>
+        <div class="lab">imbalance — spread <span class="eq"><span class="cx">x</span> − <span class="cz">z</span></span></div>
+        <div class="eq" id="leanLine" style="font-size:15px;margin-top:2px"></div>
+        <div class="lab" style="margin-top:10px">shape — how far it leans from the cube line</div>
+        <div class="meterTrack"><div class="meterPin" id="pin"></div></div>
+        <div class="lab" id="meterWord" style="margin-top:6px">noticeably leaning</div>
+      </div>
+      <div class="eq" id="math" style="font-size:14px"></div>
+      <div class="lab" id="bracket" style="margin-top:auto"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="prev">◀ prev record</button>
+    <input type="number" id="num" min="0" value="445">
+    <input type="range" id="slider" min="0" max="2048" value="445">
+    <button id="next">next record ▶</button>
+    <button id="x4" class="primary" title="multiply by 4 — the imbalance doubles, the direction is unchanged">× 4</button>
+    <button id="rand">random</button>
+  </div>
+
+  <div class="build card">
+    <span class="lab">Plot your own point:</span>
+    <input type="number" id="xi" class="ed x" min="0" value="20" title="x">
+    <span class="lab">,</span>
+    <input type="number" id="yi" class="ed y" min="0" value="6" title="y">
+    <span class="lab">,</span>
+    <input type="number" id="zi" class="ed z" min="0" value="3" title="z">
+    <span id="buildOut"></span>
+  </div>
+
+  <div id="numline" class="card">
+    <div class="lab" style="margin-bottom:4px"><b>Record numbers</b> — where the best triple's
+      spread <span class="eq"><span class="cx">x</span> − <span class="cz">z</span></span> beats every
+      smaller number, setting a new record for the absolute spread. Click a flag to jump.
+      Flags are coloured by <b>family</b> (its doubling ray).</div>
+    <canvas id="nl" width="880" height="54"></canvas>
+    <div id="seedLegend"></div>
+  </div>
+
+  <div class="foot">
+    The cube line is reachable (imbalance 0) only when n = 3·m² (then x = y = z = m).
+    Multiplying n by 4 doubles the imbalance (the spread x − z) but leaves the direction (shape) unchanged — the dot steps
+    <b>outward along the same ray</b>; press <b>×4</b> to watch. Numbers of the form
+    4<sup>a</sup>(8b+7) (7, 15, 28, …) are not a sum of three squares at all.
+    &nbsp;·&nbsp;
+    <a href="../sequences/spread-record-locations/">the record-locations sequence</a> ·
+    <a href="../README.md">about</a>
+  </div>
+</main>
+
+<script>
+const CX='#ffa94d', CY='#69db7c', CZ='#74c0fc', POLE='#4dabf7';
+// ---- the 65 record locations (k, spread x−z), k < 10^9 ------------------------
+const RECORDS=[[1,1],[4,2],[10,3],[16,4],[37,6],[58,7],[64,8],[130,9],[148,12],
+[232,14],[256,16],[445,17],[520,18],[592,24],[928,28],[1024,32],[1780,34],[2080,36],
+[2368,48],[3712,56],[4096,64],[7120,68],[8320,72],[9472,96],[14848,112],[16384,128],
+[28480,136],[33280,144],[37888,192],[59392,224],[65536,256],[113920,272],[133120,288],
+[151552,384],[237568,448],[262144,512],[455680,544],[532480,576],[606208,768],
+[950272,896],[1048576,1024],[1822720,1088],[2129920,1152],[2424832,1536],[3801088,1792],
+[4194304,2048],[7290880,2176],[8519680,2304],[9699328,3072],[15204352,3584],
+[16777216,4096],[29163520,4352],[34078720,4608],[38797312,6144],[60817408,7168],
+[67108864,8192],[116654080,8704],[136314880,9216],[155189248,12288],[243269632,14336],
+[268435456,16384],[466616320,17408],[545259520,18432],[620756992,24576],[973078528,28672]];
+const recK=new Set(RECORDS.map(r=>r[0]));
+const MAXLIVE=2000000;          // largest 4-free core we will brute-force
+const DEG=180/Math.PI, AXISDEG=Math.acos(1/Math.sqrt(3))*DEG;   // 54.7356.. = axis lean
+
+// ---- math: most-balanced three-square triple ---------------------------------
+function isqrt(v){ if(v<0) return -1; let r=Math.floor(Math.sqrt(v));
+  while(r>0&&r*r>v)r--; while((r+1)*(r+1)<=v)r++; return r; }
+function s3core(m){
+  if(m===0) return {x:0,y:0,z:0,spread:0};
+  let best=null, zr=isqrt(Math.floor(m/3));
+  for(let z=zr; z>=0; z--){
+    let mm=m-z*z, xl=isqrt(Math.floor(mm/2)); while(2*xl*xl<mm) xl++;
+    if(best && (xl-z)>=best.spread) break;
+    let xhi=isqrt(mm);
+    for(let x=xl; x<=xhi; x++){
+      if(best && (x-z)>=best.spread) break;
+      let y2=mm-x*x, y=isqrt(y2);
+      if(y*y===y2 && y>=z && y<=x){ best={x:x,y:y,z:z,spread:x-z}; break; }
+    }
+  }
+  return best;
+}
+// 4-adic reduction: tightest triple of 4^a*r = that of r scaled by 2^a (proved).
+function s3any(n){
+  n=Math.round(n); if(n<0) return {reason:'unbuildable'};
+  let a=0, r=n; while(r>0 && r%4===0){ r/=4; a++; }
+  if(r>MAXLIVE) return {reason:'toobig'};
+  const t=s3core(r);
+  if(!t) return {reason:'unbuildable'};
+  const f=Math.pow(2,a);
+  return {x:t.x*f,y:t.y*f,z:t.z*f,spread:t.spread*f,reason:'ok'};
+}
+// lean angle (deg) of a triple from the cube direction (1,1,1). 0 = on the cube line.
+function lean(x,y,z){ const n=x*x+y*y+z*z; if(n===0) return 0;
+  let c=(x+y+z)/(Math.sqrt(n)*Math.sqrt(3)); c=Math.max(-1,Math.min(1,c));
+  return Math.acos(c)*DEG; }
+function bracketText(n){
+  if(n<1) return 'below the first record (1).';
+  if(recK.has(n)){ const i=RECORDS.findIndex(r=>r[0]===n)+1; return `this <b>is</b> record #${i}.`; }
+  if(n>RECORDS[RECORDS.length-1][0]) return `beyond the last known record (973,078,528).`;
+  let lo=null,hi=null;
+  for(let i=0;i<RECORDS.length;i++){ if(RECORDS[i][0]<n) lo=i; else { hi=i; break; } }
+  return `lies between record #${lo+1} (${RECORDS[lo][0].toLocaleString()}, spread ${RECORDS[lo][1].toLocaleString()}) `+
+         `and record #${hi+1} (${RECORDS[hi][0].toLocaleString()}, spread ${RECORDS[hi][1].toLocaleString()}).`;
+}
+function leanOf(k){ const t=s3any(k); return t.reason==='ok'? lean(t.x,t.y,t.z).toFixed(1) : '—'; }
+
+// every way to write n = x^2+y^2+z^2 with x>=y>=z>=0
+const ENUM_MAX=100000;
+function reps(n){
+  let out=[], zr=isqrt(Math.floor(n/3));
+  for(let z=0; z<=zr; z++){ let m=n-z*z, yhi=isqrt(Math.floor(m/2));
+    for(let y=z; y<=yhi; y++){ let x2=m-y*y, x=isqrt(x2);
+      if(x*x===x2 && x>=y) out.push({x,y,z,spread:x-z}); } }
+  out.sort((a,b)=>a.spread-b.spread || a.x-b.x);
+  return out;
+}
+
+// radius grows with size (log n) so a doubling chain k,4k,16k,… steps OUTWARD along one ray.
+// (Pure direction would collapse every chain onto a single point and hide the doubling law.)
+function radOf(k){ return 0.34 + 0.66*(Math.log10(Math.max(1,k))/9); }
+function seedOf(k){ k=Math.round(k); while(k%4===0) k/=4; return k; }   // primitive of the 4^j chain
+function dirRad(x,y,z,k){ const m=Math.sqrt(x*x+y*y+z*z)||1, r=radOf(k);
+  return [x/m*r, y/m*r, z/m*r]; }
+// precompute every record's plotted position (direction × log-radius) + lean
+const RECDOTS=RECORDS.map(([k,sp])=>{ const t=s3any(k);
+  return {k, sp, x:t.x, y:t.y, z:t.z, pos:dirRad(t.x,t.y,t.z,k), lean:lean(t.x,t.y,t.z)}; });
+// group records into doubling chains (same primitive seed → same direction → one ray)
+const CHAINS={};
+RECDOTS.forEach(d=>{ const s=seedOf(d.k); (CHAINS[s]=CHAINS[s]||[]).push(d); });
+Object.values(CHAINS).forEach(arr=>arr.sort((a,b)=>a.k-b.k));
+
+// six primitive seed families {1,10,37,58,130,445}: give each its own hue so a record
+// dot, its doubling ray, and its number-line flag all read as one family.
+const SEED_PALETTE=['#ff6b6b','#f783ac','#da77f2','#9775fa','#5c7cfa','#22b8cf'];
+const SEEDS=Object.keys(CHAINS).map(Number).sort((a,b)=>a-b);
+const SEED_COLORS={}; SEEDS.forEach((s,i)=>SEED_COLORS[s]=SEED_PALETTE[i%SEED_PALETTE.length]);
+function seedColor(k){ return SEED_COLORS[seedOf(k)] || null; }
+
+// faint background cloud: every representable number's tightest triple is a point on a direction ray
+// n = (a²+b²+c²)·m². Computed live in-browser (no precompute, no compute team).
+//
+// C-style speed trick: instead of factoring each n on its own (an O(N^1.5) descending
+// search per number — ~65 s at N=150k), we SIEVE over triples once: enumerate every
+// (x≥y≥z≥0) with x²+y²+z²≤N and keep the min-spread triple per n in flat typed arrays.
+// Same O(N^1.5) total but a tiny constant — ~18 ms at 150k, ~230 ms at 1M. Positions are
+// then packed into Float32Arrays and counting-sorted by colour bin so drawing is one
+// contiguous batched-fillRect pass per colour. The whole build is time-sliced (≤10 ms per
+// frame) so even a million numbers never freezes the tab.
+let CLOUD_MAX=20000;                // user-adjustable density (dots ≈ #{n≤MAX that are 3 squares})
+const NB=10;                        // lean colour bins (blue cube-line → amber axis)
+const BIN_COLORS=(()=>{ const o=[]; for(let i=0;i<NB;i++) o.push(leanColor(AXISDEG*i/(NB-1))); return o; })();
+const now=()=> (typeof performance!=='undefined'&&performance.now)?performance.now():0;
+let cloud=null, cloudBuilding=false, cloudMs=0;
+function ensureCloud(onProg){
+  if(cloud && cloud.cap===CLOUD_MAX && cloud.ready){ if(onProg) onProg(CLOUD_MAX,CLOUD_MAX); return; }
+  if(cloudBuilding && cloud && cloud.cap===CLOUD_MAX) return;   // already streaming this density
+  const cap=CLOUD_MAX, INF=0x7fffffff;
+  const bestSp=new Int32Array(cap+1).fill(INF);                 // min spread x−z seen for each n
+  const bX=new Int16Array(cap+1), bY=new Int16Array(cap+1), bZ=new Int16Array(cap+1);
+  cloud={cap, X:null,Y:null,Z:null, binStart:null, count:0, ready:false};
+  cloudBuilding=true; const t0=now();
+  let mode=0, sx=0, pn=1, pk=0, X,Y,Z,B, total=0;
+  function finalize(cnt){                                       // counting-sort by colour bin
+    const ct=new Int32Array(NB); for(let i=0;i<cnt;i++) ct[B[i]]++;
+    const st=new Int32Array(NB+1); for(let b=0;b<NB;b++) st[b+1]=st[b]+ct[b];
+    const X2=new Float32Array(cnt),Y2=new Float32Array(cnt),Z2=new Float32Array(cnt), cur=st.slice(0,NB);
+    for(let i=0;i<cnt;i++){ const b=B[i], j=cur[b]++; X2[j]=X[i];Y2[j]=Y[i];Z2[j]=Z[i]; }
+    cloud.X=X2; cloud.Y=Y2; cloud.Z=Z2; cloud.binStart=st; cloud.count=cnt;
+    cloud.ready=true; cloudBuilding=false; cloudMs=Math.round(now()-t0); needsDraw=true;
+    if(onProg) onProg(cap,cap);
+  }
+  function step(){
+    const stop=now()+10;
+    if(mode===0){                                              // SIEVE over triples, resume at sx
+      for(; sx*sx<=cap; sx++){ const x2=sx*sx;
+        for(let y=0;y<=sx;y++){ const xy=x2+y*y; if(xy>cap) break;
+          for(let z=0;z<=y;z++){ const n=xy+z*z; if(n>cap) break;
+            const sp=sx-z;                                    // canonical tie-break: min spread, then largest z
+            if(sp<bestSp[n] || (sp===bestSp[n] && z>bZ[n])){ bestSp[n]=sp; bX[n]=sx; bY[n]=y; bZ[n]=z; } } }
+        if(now()>stop){ sx++; if(onProg) onProg(Math.round((sx*sx/cap)*cap*0.5),cap); requestAnimationFrame(step); return; } }
+      for(let n=1;n<=cap;n++) if(bestSp[n]!==INF) total++;     // count solvable n, then allocate
+      X=new Float32Array(total); Y=new Float32Array(total); Z=new Float32Array(total); B=new Uint8Array(total);
+      mode=1;
+    }
+    if(mode===1){                                              // PACK direction×radius + colour bin
+      for(; pn<=cap; pn++){ if(bestSp[pn]===INF) continue;
+        const x=bX[pn], y=bY[pn], z=bZ[pn], m=Math.sqrt(x*x+y*y+z*z)||1, r=radOf(pn);
+        X[pk]=x/m*r; Y[pk]=y/m*r; Z[pk]=z/m*r;
+        let b=Math.round(lean(x,y,z)/AXISDEG*(NB-1)); B[pk]=b<0?0:b>NB-1?NB-1:b; pk++;
+        if((pn&2047)===0 && now()>stop){ pn++; if(onProg) onProg(Math.round(cap*0.5+(pn/cap)*cap*0.5),cap); requestAnimationFrame(step); return; } }
+      finalize(pk);
+    }
+  }
+  step();
+}
+
+// ---- info panel --------------------------------------------------------------
+function mathHTML(n, sb, opt, userPt){
+  const L=v=>v.toLocaleString(), x=sb.x, y=sb.y, z=sb.z;
+  const th=lean(x,y,z);
+  const where = z>0 ? 'inside the corner (all parts positive)'
+              : y>0 ? 'on the <span class="cz">z</span> = 0 <b>floor</b>'
+              : x>0 ? 'on the <span class="cx">x</span> axis (<span class="cy">y</span> = <span class="cz">z</span> = 0)'
+              : 'at the origin';
+  let h =
+    `${L(n)} = <span class="cx">${L(x)}²</span> + <span class="cy">${L(y)}²</span> + <span class="cz">${L(z)}²</span><br>`+
+    `point <span class="eq">(<span class="cx">${L(x)}</span>,<span class="cy">${L(y)}</span>,<span class="cz">${L(z)}</span>)</span>`+
+    ` <span class="dimn">— ${where}</span><br>`+
+    `imbalance — spread <span class="cx">x</span>−<span class="cz">z</span> = <b>${L(sb.spread)}</b><br>`+
+    `shape: leans <b>${th.toFixed(1)}°</b> from the cube line <span class="dimn">(0° = cube, ${AXISDEG.toFixed(1)}° = on an axis)</span>`;
+  if(n>=1 && n<=ENUM_MAX){
+    const R=reps(n), C=R.length;
+    const isOpt=r=>r.x===opt.x&&r.y===opt.y&&r.z===opt.z;
+    R.sort((a,b)=> (isOpt(b)-isOpt(a)) || (a.spread-b.spread) || (a.x-b.x));
+    const show=R.slice(0,5);
+    h += `<hr class="mh"><div class="dimn">${L(n)} is three squares in <b>${C}</b> way${C>1?'s':''}, most balanced first:</div><div class="replist">`;
+    show.forEach((r,i)=>{
+      const win=(i===0);
+      const mine=userPt && r.x===userPt[0]&&r.y===userPt[1]&&r.z===userPt[2];
+      const body=win
+        ? `<span class="cx">${L(r.x)}</span>,<span class="cy">${L(r.y)}</span>,<span class="cz">${L(r.z)}</span>`
+        : `<span class="dimn">${L(r.x)},${L(r.y)},${L(r.z)}</span>`;
+      h += `<div>${win?'★&nbsp;':'&nbsp;&nbsp;&nbsp;'}(${body}) &nbsp;<span class="dimn">spread ${r.spread}</span>`
+         + (win?` <span class="winnote">← s3(n)</span>`:'')
+         + (mine&&!win?` <span style="color:${CY}">(yours)</span>`:'')
+         + (mine&&win?` <span style="color:${CY}">✓ yours is best</span>`:'')
+         + `</div>`;
+    });
+    if(C>show.length) h += `<div class="dimn">…and ${C-show.length} more.</div>`;
+    h += `</div>`;
+  }
+  return h;
+}
+
+// ---- state -------------------------------------------------------------------
+let N=445;
+let curP=[0,0,0], tgtP=RECDOTS.find(d=>d.k===445).pos.slice(), tw=1;  // current dot position (tweened)
+let userPt=null;
+let showChains=true, autoRot=false, showCloud=true;
+let needsDraw=true;                 // only repaint when the view/marker actually changes
+
+function setN(n, up){
+  n=Math.max(0,Math.round(n)); N=n;
+  const t=s3any(n);
+  userPt = up || null;
+  document.getElementById('nval').textContent=n.toLocaleString();
+  document.getElementById('num').value=n;
+  const sl=document.getElementById('slider'); if(n<=+sl.max) sl.value=n;
+  updatePanel(n,t,up);
+  // pick the dot to fly to (direction × log-radius)
+  let dt = up ? {x:up[0],y:up[1],z:up[2]} : (t.reason==='ok'?t:null);
+  if(dt){ tgtP=dirRad(dt.x,dt.y,dt.z,Math.max(1,n)); tw=0; }
+  if(!up && t.reason==='ok'){ xi.value=t.x; yi.value=t.y; zi.value=t.z; }
+  drawNumberline(); needsDraw=true;
+}
+
+function updatePanel(n,t,up){
+  const badge=document.getElementById('badge'), word=document.getElementById('meterWord');
+  const pin=document.getElementById('pin'), math=document.getElementById('math');
+  const brk=document.getElementById('bracket'), leanLine=document.getElementById('leanLine');
+  brk.innerHTML = (t.reason==='toobig')?'' : bracketText(n);
+  if(t.reason==='unbuildable'){
+    badge.innerHTML='<span class="none">not a sum of three squares</span>';
+    word.textContent='this number is 4ᵃ(8b+7) — no point exists'; pin.style.left='50%';
+    leanLine.innerHTML=''; math.innerHTML=`${n.toLocaleString()} has no three-square point.`; return;
+  }
+  if(t.reason==='toobig'){
+    badge.innerHTML=''; word.textContent='too large to compute live'; pin.style.left='50%';
+    leanLine.innerHTML=''; math.innerHTML=`${n.toLocaleString()} is beyond the live range.`; return;
+  }
+  const sb = up ? {x:up[0],y:up[1],z:up[2],spread:up[0]-up[2]} : t;
+  const th=lean(sb.x,sb.y,sb.z);
+  let b='';
+  if(recK.has(n)){ const idx=RECORDS.findIndex(r=>r[0]===n)+1;
+    b=`<span class="badge">★ record #${idx} — sets a new record for the absolute spread (x − z)</span>`; }
+  if(t.spread===0){ const m=Math.round(Math.sqrt(n/3));
+    b=`<span class="badge cube">★ on the cube line — x = y = z = ${m}, n = 3·${m}²</span>`; }
+  badge.innerHTML=b;
+  leanLine.innerHTML=`<b>x−z = ${sb.spread.toLocaleString()}</b> &nbsp;<span class="dimn">· shape: leans ${th.toFixed(1)}° from the cube line</span>`;
+  pin.style.left=(Math.min(1,th/AXISDEG)*100).toFixed(1)+'%';
+  word.textContent = th<2?'on the cube line' : th<18?'gently leaning'
+                   : th<34?'noticeably leaning' : th<46?'strongly leaning' : 'almost flat on an axis';
+  math.innerHTML = mathHTML(n, sb, t, up);
+}
+
+// ---- 3-D coordinate octant (hand-rolled projection + trackball) --------------
+const cv=document.getElementById('scene'), g=cv.getContext('2d');
+let yaw=0.7, pitch=0.38, zoom=1.7, autoYaw=0;
+const ZMIN=0.6, ZMAX=10;
+const TARGET=[0.42,0.42,0.30];                 // look at roughly the middle of the dot cloud
+function fit(){ const r=cv.getBoundingClientRect(), dpr=devicePixelRatio||1;
+  cv.width=r.width*dpr; cv.height=r.height*dpr; g.setTransform(dpr,0,0,dpr,0,0); }
+function project(p){
+  const X=p[0]-TARGET[0], Y=p[1]-TARGET[1], Z=p[2]-TARGET[2];
+  const cy=Math.cos(yaw+autoYaw), sy=Math.sin(yaw+autoYaw);
+  let x1=X*cy - Z*sy, z1=X*sy + Z*cy, y1=Y;
+  const cp=Math.cos(pitch), sp=Math.sin(pitch);
+  let y2=y1*cp - z1*sp, z2=y1*sp + z1*cp;
+  const W=cv.clientWidth,H=cv.clientHeight, R=Math.min(W,H)*0.42*zoom;
+  return {x:W/2 + x1*R, y:H/2 - y2*R, d:z2};
+}
+function line(a,b,col,w,dash){ const A=project(a),B=project(b);
+  g.strokeStyle=col; g.lineWidth=w||1; g.setLineDash(dash||[]);
+  g.beginPath(); g.moveTo(A.x,A.y); g.lineTo(B.x,B.y); g.stroke(); g.setLineDash([]); }
+function poly(pts,col,w,dash){ g.strokeStyle=col; g.lineWidth=w||1; g.setLineDash(dash||[]);
+  g.beginPath(); pts.forEach((p,i)=>{ const q=project(p); i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y); });
+  g.stroke(); g.setLineDash([]); }
+function dot(p,r,col){ const q=project(p); g.fillStyle=col;
+  g.beginPath(); g.arc(q.x,q.y,r,0,7); g.fill(); return q; }
+function txt(p,s,col,dx,dy){ const q=project(p); g.fillStyle=col;
+  g.font='12px ui-monospace,Menlo,monospace'; g.textAlign='left'; g.textBaseline='middle';
+  g.fillText(s,q.x+(dx||0),q.y+(dy||0)); }
+// ramp blue(on cube line) -> amber(on axis), by lean/AXISDEG
+function leanColor(th){ const t=Math.min(1,th/AXISDEG);
+  const a=[0x4d,0xab,0xf7], b=[0xff,0xa9,0x4d];
+  const c=a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`; }
+
+// the cube direction (1,1,1)/√3 — the "perfect balance" pole
+const POLEU=[1/Math.sqrt(3),1/Math.sqrt(3),1/Math.sqrt(3)];
+
+function draw3D(){
+  const W=cv.clientWidth,H=cv.clientHeight; g.clearRect(0,0,W,H);
+  // floor grid on the z=0 plane (the x-y wall the z=0 records live on)
+  g.lineWidth=1;
+  for(let i=0;i<=4;i++){ const f=i/4;
+    line([f,0,0],[f,1,0],'#1c2230',1); line([0,f,0],[1,f,0],'#1c2230',1); }
+  // octant sphere boundary arcs (unit directions bounding x,y,z>=0)
+  const arc=(ax)=>{ const p=[]; for(let i=0;i<=48;i++){ const t=i/48*Math.PI/2;
+      p.push(ax===2?[Math.cos(t),Math.sin(t),0]:ax===0?[0,Math.cos(t),Math.sin(t)]:[Math.cos(t),0,Math.sin(t)]); }
+    return p; };
+  poly(arc(2),'#2b3a52',1.5); poly(arc(0),'#2b3a52',1.5); poly(arc(1),'#2b3a52',1.5);
+  // axes
+  line([0,0,0],[1.08,0,0],CX,2); line([0,0,0],[0,1.08,0],CY,2); line([0,0,0],[0,0,1.08],CZ,2);
+  txt([1.1,0,0],'x',CX,4,0); txt([0,1.1,0],'y',CY,0,-2); txt([0,0,1.1],'z',CZ,4,0);
+  // the cube line (1,1,1): always drawn (it is the honest "perfect balance" direction)
+  line([0,0,0],POLEU.map(v=>v*1.06),POLE,2,[5,4]);
+  dot(POLEU.map(v=>v*1.06),5,POLE); txt(POLEU.map(v=>v*1.06),'cube (1,1,1)',POLE,7,-2);
+  // doubling-chain rays: connector through each chain's dots (same direction, growing radius),
+  // tinted by family so each ray reads as one seed.
+  if(showChains){ Object.values(CHAINS).forEach(arr=>{ if(arr.length<2) return;
+    g.strokeStyle=seedColor(arr[0].k)||'#39435c'; g.globalAlpha=0.4; g.lineWidth=1.2; g.setLineDash([]);
+    g.beginPath(); arr.forEach((d,i)=>{ const q=project(d.pos); i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y); }); g.stroke();
+    g.globalAlpha=1;
+  }); }
+  // faint representable-number cloud — every plotted n's tightest point falls on rays n = norm·m²
+  // (straight, constant-colour) and on size-shell arcs (curved, colour-changing).
+  if(showCloud && cloud && cloud.ready && cloud.count){
+    const R=Math.min(W,H)*0.42*zoom, W2=W/2, H2=H/2;
+    const cyy=Math.cos(yaw+autoYaw), syy=Math.sin(yaw+autoYaw), cpp=Math.cos(pitch), spp=Math.sin(pitch);
+    const t0=TARGET[0],t1=TARGET[1],t2=TARGET[2], X=cloud.X,Y=cloud.Y,Z=cloud.Z, st=cloud.binStart;
+    const s=cloud.count>120000?1.1:1.4, h=s/2;
+    g.globalAlpha=cloud.count>120000?0.24:0.32;
+    for(let b=0;b<NB;b++){ g.fillStyle=BIN_COLORS[b];   // sorted by bin → one fillStyle per colour
+      for(let i=st[b];i<st[b+1];i++){
+        const Xx=X[i]-t0, Zz=Z[i]-t2, x1=Xx*cyy - Zz*syy, z1=Xx*syy + Zz*cyy, y2=(Y[i]-t1)*cpp - z1*spp;
+        g.fillRect(W2 + x1*R - h, H2 - y2*R - h, s, s);
+      } }
+    g.globalAlpha=1;
+  }
+  // all record dots (painter-sorted by depth), coloured by family (seed) so the six rays stand out
+  let items=RECDOTS.map(d=>({pos:d.pos,th:d.lean,k:d.k}));
+  const cp=[curP[0]+(tgtP[0]-curP[0])*tw, curP[1]+(tgtP[1]-curP[1])*tw, curP[2]+(tgtP[2]-curP[2])*tw];
+  items.sort((a,b)=>project(a.pos).d-project(b.pos).d);
+  items.forEach(it=>{ if(it.k===N) return; dot(it.pos, 3.2, seedColor(it.k)||leanColor(it.th)); });
+  // highlighted current: vector from origin + ring + label
+  line([0,0,0],cp,'#ffffff',1.5);
+  const q=dot(cp,5.5,'#fff'); g.strokeStyle='#fff'; g.lineWidth=1.5;
+  g.beginPath(); g.arc(q.x,q.y,9,0,7); g.stroke();
+  txt(cp, N.toLocaleString(), '#fff', 12, -2);
+}
+function frame(){
+  if(autoRot){ autoYaw+=0.004; needsDraw=true; }
+  if(tw<1){ tw=Math.min(1,tw+0.06); if(tw>=1) curP=tgtP.slice(); needsDraw=true; }
+  if(cloudBuilding) needsDraw=true;            // keep painting while the cloud streams in
+  if(needsDraw){ draw3D(); needsDraw=false; }   // otherwise idle — no wasted repaints
+  requestAnimationFrame(frame);
+}
+
+// ---- trackball + zoom --------------------------------------------------------
+let dragging=false, px=0, py=0;
+cv.addEventListener('mousedown',e=>{ dragging=true; px=e.clientX; py=e.clientY; cv.classList.add('drag'); });
+addEventListener('mouseup',()=>{ dragging=false; cv.classList.remove('drag'); });
+addEventListener('mousemove',e=>{ if(!dragging)return;
+  yaw+=(e.clientX-px)*0.01; pitch+=(e.clientY-py)*0.01;
+  pitch=Math.max(-1.4,Math.min(1.4,pitch)); px=e.clientX; py=e.clientY; needsDraw=true; });
+cv.addEventListener('wheel',e=>{ e.preventDefault();
+  zoom*=Math.exp(-e.deltaY*0.0012); zoom=Math.max(ZMIN,Math.min(ZMAX,zoom)); needsDraw=true; },{passive:false});
+function setZoom(z){ zoom=Math.max(ZMIN,Math.min(ZMAX,z)); needsDraw=true; }
+document.getElementById('zIn').onclick=()=>setZoom(zoom*1.3);
+document.getElementById('zOut').onclick=()=>setZoom(zoom/1.3);
+
+// ---- number line -------------------------------------------------------------
+const nlc=document.getElementById('nl'), gn=nlc.getContext('2d');
+function xlog(k){ const W=nlc.width-24; return 12 + W*(Math.log10(Math.max(1,k))/9); }
+function drawNumberline(){
+  const W=nlc.width,H=nlc.height; gn.clearRect(0,0,W,H);
+  gn.strokeStyle='#2c3344'; gn.lineWidth=2; gn.beginPath(); gn.moveTo(12,H-16); gn.lineTo(W-12,H-16); gn.stroke();
+  gn.fillStyle='#5b6479'; gn.font='10px system-ui';
+  for(let d=0;d<=9;d++){ const x=xlog(Math.pow(10,d)); gn.fillRect(x,H-20,1,8); gn.fillText('10^'+d,x-8,H-4); }
+  RECORDS.forEach(([k])=>{ const x=xlog(k); const col=seedColor(k)||'#3b5bdb';
+    gn.strokeStyle=col; gn.globalAlpha=0.85; gn.beginPath(); gn.moveTo(x,H-16); gn.lineTo(x,12); gn.stroke();
+    gn.globalAlpha=1; gn.fillStyle=col; gn.beginPath(); gn.arc(x,12,3,0,7); gn.fill(); });
+  const x=xlog(Math.max(1,N));
+  gn.strokeStyle='#fff'; gn.lineWidth=2; gn.beginPath(); gn.moveTo(x,H-16); gn.lineTo(x,8); gn.stroke();
+  gn.fillStyle='#fff'; gn.beginPath(); gn.moveTo(x,6); gn.lineTo(x-4,0); gn.lineTo(x+4,0); gn.closePath(); gn.fill();
+}
+nlc.addEventListener('click',e=>{
+  const r=nlc.getBoundingClientRect(), mx=(e.clientX-r.left)*nlc.width/r.width;
+  let best=null,bd=1e9; RECORDS.forEach(([k])=>{ const d=Math.abs(xlog(k)-mx); if(d<bd){bd=d;best=k;} });
+  if(best!=null && bd<14) setN(best);
+});
+
+// ---- controls ----------------------------------------------------------------
+const xi=document.getElementById('xi'), yi=document.getElementById('yi'), zi=document.getElementById('zi');
+document.getElementById('num').addEventListener('input',e=>setN(+e.target.value||0));
+document.getElementById('slider').addEventListener('input',e=>setN(+e.target.value));
+document.getElementById('x4').addEventListener('click',()=>setN(N*4));
+document.getElementById('rand').addEventListener('click',()=>{
+  let n; do{ n=Math.floor(Math.random()*2000)+1; }while(s3any(n).reason!=='ok'); setN(n);
+});
+document.getElementById('prev').addEventListener('click',()=>{
+  let p=null; RECORDS.forEach(([k])=>{ if(k<N) p=k; }); if(p!=null) setN(p);
+});
+document.getElementById('next').addEventListener('click',()=>{
+  const nx=RECORDS.find(([k])=>k>N); if(nx) setN(nx[0]);
+});
+document.getElementById('bChains').onclick=function(){ showChains=!showChains; this.classList.toggle('on',showChains); needsDraw=true; };
+// ---- non-record cloud: density selector + live status ----
+const cloudStat=document.getElementById('cloudStat');
+function cloudProg(done,total){
+  if(!showCloud){ cloudStat.style.display='none'; return; }
+  cloudStat.style.display='block';
+  cloudStat.textContent = (done>=total && cloud && cloud.ready)
+    ? `${cloud.count.toLocaleString()} points (n ≤ ${total.toLocaleString()}) · sieved in ${cloudMs} ms`
+    : `building cloud… ${Math.round(done/total*100)}%`;
+}
+function refreshCloud(){ if(showCloud){ ensureCloud(cloudProg); } else cloudStat.style.display='none'; needsDraw=true; }
+document.getElementById('bCloud').onclick=function(){ showCloud=!showCloud; this.classList.toggle('on',showCloud); refreshCloud(); };
+document.getElementById('cloudN').addEventListener('change',e=>{ CLOUD_MAX=+e.target.value; cloud=null; refreshCloud(); });
+document.getElementById('bRot').onclick=function(){ autoRot=!autoRot; this.classList.toggle('on',autoRot); needsDraw=true; };
+document.getElementById('bReset').onclick=()=>{ yaw=0.7; pitch=0.38; zoom=1.7; autoYaw=0; needsDraw=true; };
+// six-family colour legend under the number line
+(function buildLegend(){ const el=document.getElementById('seedLegend');
+  let h='<span class="dimn">families:</span>';
+  SEEDS.forEach(s=>{ h+=`<span><span class="sw" style="background:${SEED_COLORS[s]}"></span>`+
+    `${s.toLocaleString()} <span class="dimn">· ${leanOf(s)}°</span></span>`; });
+  el.innerHTML=h; })();
+function buildFromInputs(){
+  let v=[Math.max(0,Math.round(+xi.value||0)),Math.max(0,Math.round(+yi.value||0)),
+         Math.max(0,Math.round(+zi.value||0))].sort((a,b)=>b-a);
+  const n=v[0]*v[0]+v[1]*v[1]+v[2]*v[2];
+  const best=s3any(n); setN(n, v);
+  const out=document.getElementById('buildOut');
+  if(best.reason==='ok'){
+    const tag = (v[0]-v[2])===best.spread
+      ? `<b style="color:${CY}">— the most balanced point for ${n.toLocaleString()} (spread x−z = ${best.spread}).</b>`
+      : `your spread <b>${v[0]-v[2]}</b>; the most balanced point for ${n.toLocaleString()} has spread <b>${best.spread}</b>.`;
+    out.innerHTML = `→ <b>${n.toLocaleString()}</b> at (${v[0]},${v[1]},${v[2]}). ${tag}`;
+  } else out.innerHTML = `→ ${n.toLocaleString()}`;
+}
+[xi,yi,zi].forEach(el=>el.addEventListener('input',buildFromInputs));
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight')document.getElementById('next').click();
+  else if(e.key==='ArrowLeft')document.getElementById('prev').click(); });
+
+// ---- self-check (console) ----------------------------------------------------
+(function(){ let ok=true,bad=null;
+  for(const [k,sp] of RECORDS){ const t=s3any(k); if(t.reason!=='ok'||t.spread!==sp){ ok=false;bad=[k,sp,t];break; } }
+  console.log('s3 self-check vs all 65 records:', ok?'PASS':('FAIL '+JSON.stringify(bad))); })();
+
+addEventListener('resize',()=>{ fit(); needsDraw=true; });
+document.getElementById('cloudN').value=String(CLOUD_MAX);   // reflect default density in the selector
+fit(); setN(445); refreshCloud();                            // cloud is on by default → build it now
+requestAnimationFrame(frame);
+</script>
+</body></html>

@@ -1,0 +1,15 @@
+# built C engines
+src/threesquare
+src/validate_s3
+# make-check scratch
+src/recs.tmp
+src/got.tmp
+src/want.tmp
+src/*.o
+# generated output / local scans
+local/
+*.tmp
+# python cache
+__pycache__/
+*.pyc
+.DS_Store
