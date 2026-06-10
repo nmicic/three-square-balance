@@ -3,6 +3,8 @@
 This repository supports one object: the **spread-record locations** of the
 three-square minimal spread.
 
+[Open the interactive visualization](https://nmicic.github.io/three-square-balance/viz/index.html).
+
 For each positive integer n that is a sum of three squares — equivalently n not of
 the form 4^a(8b+7), by Legendre's criterion — write
 
@@ -74,6 +76,15 @@ Build and run the checks:
 
 On macOS, Apple clang needs libomp (`brew install libomp`); see the comment at the
 top of `src/Makefile`.
+
+## Visualization
+
+`viz/index.html` visualizes three-square shape directions, the all-representable
+cloud, and the 65 verified spread-record locations:
+
+[https://nmicic.github.io/three-square-balance/viz/index.html](https://nmicic.github.io/three-square-balance/viz/index.html)
+
+See `viz/README.md`.
 
 ## Archive
 

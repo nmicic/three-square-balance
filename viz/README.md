@@ -3,7 +3,11 @@
 A single-file, zero-dependency visualization of the three-square minimal spread,
 written for people who have never heard the phrase "sum of three squares."
 
-Open `index.html` in any browser — no build step, no server, no network. Everything
+Open the live page:
+
+[https://nmicic.github.io/three-square-balance/viz/index.html](https://nmicic.github.io/three-square-balance/viz/index.html)
+
+Or open `index.html` locally in any browser — no build step, no server, no network. Everything
 (the math engine and all 65 record locations for k < 10^9) is embedded in the single file.
 
 ## The idea, in one picture
