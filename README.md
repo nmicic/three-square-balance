@@ -1,7 +1,7 @@
 # three-square-balance
 
 This repository supports one object: the **spread-record locations** of the
-three-square minimal spread.
+three-square minimal spread, published as OEIS [A395008](https://oeis.org/A395008).
 
 [Open the interactive visualization](https://nmicic.github.io/three-square-balance/viz/index.html).
 
