@@ -107,7 +107,8 @@
           <option value="300000">cloud n ≤ 300k</option>
           <option value="1000000">cloud n ≤ 1M</option>
         </select>
-        <button id="bRot">auto-rotate</button>
+        <button id="bRot" class="on">auto-rotate</button>
+        <button id="bWalk" class="on" title="step through the spread records, one per second — forward to the last, then back to the first, in a loop">auto-walk</button>
         <button id="bReset">reset view</button>
       </div>
       <div id="cloudStat"></div>
@@ -367,7 +368,7 @@ function mathHTML(n, sb, opt, userPt){
 let N=445;
 let curP=[0,0,0], tgtP=RECDOTS.find(d=>d.k===445).pos.slice(), tw=1;  // current dot position (tweened)
 let userPt=null;
-let showChains=true, autoRot=false, showCloud=true;
+let showChains=true, autoRot=true, showCloud=true;
 let needsDraw=true;                 // only repaint when the view/marker actually changes
 
 function setN(n, up){
@@ -502,6 +503,7 @@ function draw3D(){
 }
 function frame(){
   if(autoRot){ autoYaw+=0.004; needsDraw=true; }
+  if(walkOn){ const t=performance.now(); if(t-walkLast>=1000){ walkLast=t; walkTick(); } }
   if(tw<1){ tw=Math.min(1,tw+0.06); if(tw>=1) curP=tgtP.slice(); needsDraw=true; }
   if(cloudBuilding) needsDraw=true;            // keep painting while the cloud streams in
   if(needsDraw){ draw3D(); needsDraw=false; }   // otherwise idle — no wasted repaints
@@ -544,18 +546,39 @@ nlc.addEventListener('click',e=>{
 
 // ---- controls ----------------------------------------------------------------
 const xi=document.getElementById('xi'), yi=document.getElementById('yi'), zi=document.getElementById('zi');
-document.getElementById('num').addEventListener('input',e=>setN(+e.target.value||0));
-document.getElementById('slider').addEventListener('input',e=>setN(+e.target.value));
-document.getElementById('x4').addEventListener('click',()=>setN(N*4));
-document.getElementById('rand').addEventListener('click',()=>{
+document.getElementById('num').addEventListener('input',e=>{ setWalk(false); setN(+e.target.value||0); });
+document.getElementById('slider').addEventListener('input',e=>{ setWalk(false); setN(+e.target.value); });
+document.getElementById('x4').addEventListener('click',()=>{ setWalk(false); setN(N*4); });
+document.getElementById('rand').addEventListener('click',()=>{ setWalk(false);
   let n; do{ n=Math.floor(Math.random()*2000)+1; }while(s3any(n).reason!=='ok'); setN(n);
 });
-document.getElementById('prev').addEventListener('click',()=>{
+document.getElementById('prev').addEventListener('click',()=>{ setWalk(false);
   let p=null; RECORDS.forEach(([k])=>{ if(k<N) p=k; }); if(p!=null) setN(p);
 });
-document.getElementById('next').addEventListener('click',()=>{
+document.getElementById('next').addEventListener('click',()=>{ setWalk(false);
   const nx=RECORDS.find(([k])=>k>N); if(nx) setN(nx[0]);
 });
+// ---- auto-walk: ping-pong through the records, one per second ----
+// forward to the last record, then backward to the first, and around again.
+// stepped from the frame loop (not a timer), so it can never stall while
+// the view is still animating.
+let walkOn=false, walkLast=0, walkI=0, walkDir=1;
+function walkTick(){
+  const last=RECORDS.length-1;
+  walkI+=walkDir;
+  if(walkI>=last){ walkI=last; walkDir=-1; }
+  else if(walkI<=0){ walkI=0; walkDir=1; }
+  setN(RECORDS[walkI][0]);
+}
+function setWalk(on){
+  walkOn=on; document.getElementById('bWalk').classList.toggle('on',on);
+  if(on){ // resume from the record nearest the current number, walking forward
+    walkI=RECORDS.findIndex(([k])=>k>=N); if(walkI<0)walkI=0; walkDir=1;
+    walkLast=performance.now();
+    setN(RECORDS[walkI][0]);
+  }
+}
+document.getElementById('bWalk').onclick=()=>setWalk(!walkOn);
 document.getElementById('bChains').onclick=function(){ showChains=!showChains; this.classList.toggle('on',showChains); needsDraw=true; };
 // ---- non-record cloud: density selector + live status ----
 const cloudStat=document.getElementById('cloudStat');
@@ -590,7 +613,7 @@ function buildFromInputs(){
     out.innerHTML = `→ <b>${n.toLocaleString()}</b> at (${v[0]},${v[1]},${v[2]}). ${tag}`;
   } else out.innerHTML = `→ ${n.toLocaleString()}`;
 }
-[xi,yi,zi].forEach(el=>el.addEventListener('input',buildFromInputs));
+[xi,yi,zi].forEach(el=>el.addEventListener('input',()=>{ setWalk(false); buildFromInputs(); }));
 document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight')document.getElementById('next').click();
   else if(e.key==='ArrowLeft')document.getElementById('prev').click(); });
 
@@ -602,6 +625,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight')document.getEle
 addEventListener('resize',()=>{ fit(); needsDraw=true; });
 document.getElementById('cloudN').value=String(CLOUD_MAX);   // reflect default density in the selector
 fit(); setN(445); refreshCloud();                            // cloud is on by default → build it now
+setWalk(true);                                               // auto-walk the records from the start
 requestAnimationFrame(frame);
 </script>
 </body></html>
