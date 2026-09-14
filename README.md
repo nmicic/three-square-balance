@@ -67,6 +67,10 @@ and is the only part of the description that is conjectural beyond that bound.
   triple.
 - `src/records.gp` — PARI/GP: a definitional record scanner and the constructive
   six-seed chain description, with a self-test that the two agree.
+- `loda/A395008.asm` — [LODA](https://loda-lang.org) assembly program for
+  A395008, in the format used by the loda-programs collection. It stores
+  a(1)..a(12) and applies the observed recurrence a(n) = 4*a(n-5) for n >= 13.
+  See `loda/README.md`; `sh loda/check.sh` verifies it against the b-file.
 
 Build and run the checks:
 

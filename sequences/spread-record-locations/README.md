@@ -35,6 +35,11 @@ These 65 terms are complete for k < 10^9 by the retained exact scan in
 exceeds all previous values. For a reproducibility self-test and the constructive
 six-seed chain construction, see `../../src/records.gp`.
 
+`../../loda/A395008.asm` is a [LODA](https://loda-lang.org) program for the same
+terms: it stores a(1)..a(12) and applies the observed recurrence
+a(n) = 4*a(n-5) for n >= 13, the six-seed chain structure below in recurrence
+form. See `../../loda/README.md`.
+
 ## Observed Structure
 
 The verified terms below 10^9 are reproduced by the six primitive record locations
