@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: "Please include https://github.com/nmicic/three-square-balance when citing this software, its record tables, or the conjectured recurrence."
+type: software
+title: "Three-square minimal-spread records and their conjectured recurrence (three-square-balance)"
+repository-code: "https://github.com/nmicic/three-square-balance"
+url: "https://github.com/nmicic/three-square-balance/tree/v1.0.0"
+authors:
+  - family-names: "Mićić"
+    given-names: "Nenad"
+    orcid: "https://orcid.org/0009-0005-6816-8621"
+version: "1.0.0"
+date-released: "2026-12-17"
+license: Apache-2.0
+abstract: >-
+  This software computes OEIS A395008, the record locations of the minimum
+  spread in representations of a positive integer as a sum of three
+  nonnegative squares. The spread is the largest root minus the smallest,
+  minimized over all representations of the same integer. The archived scan
+  gives all 65 record locations below 10^9 and a minimizing triple for each.
+  The identity s3(4k) = 2 s3(k) follows because every three-square
+  representation of 4k has three even roots. The record locations suggest
+  a further conjecture. If a(n) is the n-th record location, then
+  a(n) = 4 a(n-5) for every n ≥ 13. This recurrence is open. The release
+  includes an exact C scanner, an independent C validator, Python and
+  PARI/GP reference programs, and an interactive visualization.
+keywords:
+  - computational number theory
+  - integer sequences
+  - OEIS A395008
+  - sums of three squares
+  - Diophantine equations
+  - minimal spread
+  - record values
+  - recurrence relations
+references:
+  - type: data
+    title: "Sequence A395008 in the On-Line Encyclopedia of Integer Sequences"
+    url: "https://oeis.org/A395008"
+    authors:
+      - family-names: "Mićić"
+        given-names: "Nenad"
+        orcid: "https://orcid.org/0009-0005-6816-8621"

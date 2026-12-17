@@ -46,6 +46,10 @@ chain); the other five seeds contribute their full 4^j chains. That these six
 primitive seeds are complete — no seventh — is exhaustively verified for k < 10^9
 and is the only part of the description that is conjectural beyond that bound.
 
+If a(n) is the n-th record location in A395008, the conjecture predicts
+a(n) = 4 a(n-5) for every n >= 13. Left to Solve
+has accepted this as an open problem. [OEIS A395008](https://oeis.org/A395008) · [Left to Solve problem](https://lefttosolve.com/p/oeis-a395008)
+
 ## Main Sequence
 
 - `sequences/spread-record-locations/` — definition, b-file (65 verified terms,
@@ -95,6 +99,12 @@ See `viz/README.md`.
 `archive/` holds an exploratory companion object (the record spread *values*) that is
 not part of the spread-record-location focus. It is kept for reproducibility context;
 the active repository surface is intentionally the single sequence above.
+
+## Citation
+
+Mićić, Nenad (2026). *Three-square minimal-spread records and their conjectured recurrence (three-square-balance)*. Version 1.0.0. <https://github.com/nmicic/three-square-balance>
+
+[BibTeX](CITATION.bib) · [Citation metadata](CITATION.cff)
 
 ## License
 
