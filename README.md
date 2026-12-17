@@ -3,7 +3,7 @@
 This repository supports one object: the **spread-record locations** of the
 three-square minimal spread, published as OEIS [A395008](https://oeis.org/A395008).
 
-[Open the interactive visualization](https://nmicic.github.io/three-square-balance/viz/index.html).
+[Open the interactive visualization](https://nmicic.github.io/three-square-balance/viz/index.html) · [Cite this release](#citation)
 
 For each positive integer n that is a sum of three squares — equivalently n not of
 the form 4^a(8b+7), by Legendre's criterion — write
@@ -102,7 +102,7 @@ the active repository surface is intentionally the single sequence above.
 
 ## Citation
 
-Mićić, Nenad (2026). *Three-square minimal-spread records and their conjectured recurrence (three-square-balance)*. Version 1.0.0. <https://github.com/nmicic/three-square-balance>
+Mićić, Nenad (2026). *Three-square minimal-spread records and their conjectured recurrence (three-square-balance)*. Version 1.0.0. <https://github.com/nmicic/three-square-balance> · [DOI](https://doi.org/10.5281/zenodo.25310444) · [All versions](https://doi.org/10.5281/zenodo.25310443)
 
 [BibTeX](CITATION.bib) · [Citation metadata](CITATION.cff)
 
